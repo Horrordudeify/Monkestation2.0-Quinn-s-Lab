@@ -1,6 +1,6 @@
 /obj/item/circuit_component/chem/filter
 	display_name = "Chemical Filter"
-	desc = "General chemical filter."
+	desc = "Routes chemicals named in the Filter List to Filtered Chemicals. The list must contain reagent names as strings; all other chemicals go to Unfiltered Chemicals."
 	category = "Chemistry"
 	energy_usage_per_input = 25
 
@@ -26,24 +26,26 @@
 	filter_list = add_input_port("Filter List", PORT_TYPE_LIST(PORT_TYPE_STRING))
 
 /obj/item/circuit_component/chem/filter/input_received(datum/port/input/port, list/return_values)
-	var/list/chemicals_from_names = list()
-	var/list/chemical_names = list()
-	chemical_names += filter_list.value
+	var/list/chemical_types_to_filter = list()
+	var/list/filter_names = filter_list.value
 
-	for(var/name in chemical_names)
-		chemicals_from_names += GLOB.name2reagent[ckey(LOWER_TEXT(name))]
+	if(islist(filter_names))
+		for(var/name in filter_names)
+			var/reagent_type = GLOB.name2reagent[name]
+			if(reagent_type)
+				chemical_types_to_filter |= reagent_type
 
 	var/list/inputted_chemicals = chemical_input.value
-
 	var/list/output_reagents = list()
 	var/list/rest_reagents = list()
-	for(var/datum/reagent/reagent as anything in chemicals_from_names)
-		if(reagent in inputted_chemicals)
-			output_reagents += reagent
-			output_reagents[reagent] = inputted_chemicals[reagent]
-		else
-			rest_reagents += reagent
-			rest_reagents[reagent] = inputted_chemicals[reagent]
+	if(islist(inputted_chemicals))
+		for(var/reagent_type in inputted_chemicals)
+			if(reagent_type in chemical_types_to_filter)
+				output_reagents += reagent_type
+				output_reagents[reagent_type] = inputted_chemicals[reagent_type]
+			else
+				rest_reagents += reagent_type
+				rest_reagents[reagent_type] = inputted_chemicals[reagent_type]
 
 	junk_output.set_output(rest_reagents)
 	filtered_output.set_output(output_reagents)
